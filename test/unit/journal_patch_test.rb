@@ -58,6 +58,20 @@ class JournalPatchTest < ActiveSupport::TestCase
     journal.send(:send_notification)
   end
 
+  def test_issue_edit_sent_when_attachment_added
+    with_settings :notified_events => %w(issue_attachment_added) do
+      Mailer.expects(:deliver_issue_edit).once
+      Journal.find(3).send(:send_notification)
+    end
+  end
+
+  def test_issue_edit_not_sent_without_attachment_when_only_attachment_added_notified
+    with_settings :notified_events => %w(issue_attachment_added) do
+      Mailer.expects(:deliver_issue_edit).never
+      Journal.find(2).send(:send_notification)
+    end
+  end
+
   def test_notification_sent
     Mailer.any_instance.stubs(:deliver_issue_edit).returns(true)
 
