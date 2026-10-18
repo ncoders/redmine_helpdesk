@@ -2,7 +2,7 @@
 ---
 * Configurable subject prefix for issue references, e.g. [ACME #1234] (Redmine #18668)
 * Optionally only accept own Message-IDs in In-Reply-To/References headers
-* Make test suite run on Redmine 5.0 and 5.1
+* Make test suite run on Redmine 5.0, 5.1 and 6.1
 
 0.0.20
 ---

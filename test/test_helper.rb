@@ -27,7 +27,12 @@ class TestHelper
 end
 
 class ActiveSupport::TestCase
-  self.fixture_path = TestHelper.fixture_path
+  # fixture_path= was removed in Rails 7.2 (Redmine 6.1)
+  if respond_to?(:fixture_paths=)
+    self.fixture_paths = [TestHelper.fixture_path]
+  else
+    self.fixture_path = TestHelper.fixture_path
+  end
   # Redmine >= 5.1 declares "fixtures :all" for the core fixtures,
   # which do not exist in our fixture_path
   self.fixture_table_names = []
