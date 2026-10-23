@@ -52,7 +52,7 @@ module RedmineHelpdesk
           if journal.send_to_owner == true
             f = CustomField.find_by_name('helpdesk-email-footer')
             p = issue.project
-            owner_email = issue.custom_value_for( CustomField.find_by_name('owner-email') ).value
+            owner_email = issue.custom_value_for( CustomField.find_by_name('owner-email') ).try(:value)
             if !owner_email.blank? && !f.nil? && !p.nil? && p.custom_value_for(f).try(:value).blank?
               alternative_user = owner_email
             end
@@ -70,7 +70,7 @@ module RedmineHelpdesk
             custom_value = CustomValue.where(
               "customized_id = ? AND custom_field_id = ?", issue.project.id, custom_field.id
             ).first
-            cc_users = custom_value.value.split(',').map(&:strip) if custom_value.value.present?
+            cc_users = custom_value.try(:value).to_s.split(',').map(&:strip) if custom_value.try(:value).present?
           end
         rescue Exception => e
           Rails.logger.error "Error while adding cc-users to recipients of email notification: \"#{e.message}\"."

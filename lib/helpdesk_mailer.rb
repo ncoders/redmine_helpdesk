@@ -5,9 +5,16 @@
 #
 class HelpdeskMailer < ActionMailer::Base
   helper :application
+  helper :issues
+  helper :custom_fields
 
   include Redmine::I18n
   include MacroExpander
+
+  # find partials of the redmine mailer views, e.g. mailer/_issue
+  def self._prefixes
+    super + ['mailer']
+  end
 
   # set the hostname for url_for helper
   def self.default_url_options
@@ -93,6 +100,9 @@ class HelpdeskMailer < ActionMailer::Base
       # fallback to a regular notifications email with redmine view
       @issue = issue
       @journal = journal
+      # the supportclient gets what anonymous users may see
+      @user = User.anonymous
+      @journal_details = journal.visible_details(@user) if journal
       @issue_url = url_for(:controller => 'issues', :action => 'show', :id => issue)
       mail(
         :from     => sender.present? && sender || Setting.mail_from,
@@ -101,7 +111,8 @@ class HelpdeskMailer < ActionMailer::Base
         :subject  => subject,
         :date     => Time.zone.now,
         :template_path => 'mailer',
-        :template_name => 'issue_edit',
+        # new issues by email have no journal
+        :template_name => journal ? 'issue_edit' : 'issue_add',
         :cc            => carbon_copy
       )
     end

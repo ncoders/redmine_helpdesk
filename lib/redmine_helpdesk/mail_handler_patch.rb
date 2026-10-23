@@ -74,11 +74,13 @@ module RedmineHelpdesk
           
           # any cc handling needed?
           custom_value = custom_field_value(issue.project,'cc-handling')
-          if (!@email.cc.nil?) && (custom_value.value == '1')
+          if (!@email.cc.nil?) && custom_value && (custom_value.value == '1')
             carbon_copy = @email[:cc].formatted.join(', ')
             custom_value = custom_field_value(issue,'copy-to')
-            custom_value.value = carbon_copy
-            custom_value.save( validate: false ) # skip validation!
+            if custom_value
+              custom_value.value = carbon_copy
+              custom_value.save( validate: false ) # skip validation!
+            end
           else
             carbon_copy = nil
           end
@@ -87,9 +89,11 @@ module RedmineHelpdesk
           issue.save( validate: false ) # skip validation!
           
           custom_value = custom_field_value(issue,'owner-email')
-          if custom_value.value.to_s.strip.empty?
-            custom_value.value = sender_email
-            custom_value.save( validate: false ) # skip validation!
+          if custom_value.nil? || custom_value.value.to_s.strip.empty?
+            if custom_value
+              custom_value.value = sender_email
+              custom_value.save( validate: false ) # skip validation!
+            end
           else
             # Email owner field was already set by some preprocess hooks.
             # So now we need to send message to another recepient.
@@ -147,11 +151,13 @@ module RedmineHelpdesk
         end
 
         # call original method
-        receive_issue_reply_without_helpdesk(issue_id, from_journal)
+        journal = receive_issue_reply_without_helpdesk(issue_id, from_journal)
 
         # store email-details before each note
-        last_journal = Journal.find(issue.last_journal_id)
-        last_journal.notes = email_details + last_journal.notes
+        # no journal is saved if the reply has neither notes nor changes
+        return journal unless journal.is_a?(Journal) && journal.persisted?
+        last_journal = journal
+        last_journal.notes = email_details + last_journal.notes.to_s
         last_journal.save
 
         return last_journal
@@ -159,9 +165,14 @@ module RedmineHelpdesk
       
       def custom_field_value(issue,name)
         custom_field = CustomField.find_by_name(name)
-        CustomValue.where(
-          "customized_id = ? AND custom_field_id = ?", issue.id, custom_field.id
-        ).first
+        return nil if custom_field.nil?
+        # the value row may be missing, e.g. for projects or issues created
+        # before the custom field was enabled for them
+        CustomValue.find_or_initialize_by(
+          customized_type: issue.class.base_class.name,
+          customized_id:   issue.id,
+          custom_field_id: custom_field.id
+        )
       end
 
       def email_details

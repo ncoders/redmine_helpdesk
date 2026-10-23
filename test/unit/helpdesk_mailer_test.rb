@@ -114,6 +114,38 @@ class HelpdeskMailerTest < ActionMailer::TestCase
         email.body.to_s
   end
 
+  # new issues by email are sent without a journal; projects without a
+  # first reply text fall back to the redmine notification view
+  def test_fallback_without_journal
+    issue = Issue.find(2)
+    s = CustomField.find_by_name('helpdesk-first-reply')
+    CustomValue.where(
+      "customized_id = ? AND custom_field_id = ?", issue.project.id, s.id).
+      destroy_all
+
+    email = HelpdeskMailer.
+        email_to_supportclient(issue, {:recipient => "owner@example.com"}).
+        deliver
+    assert !ActionMailer::Base.deliveries.empty?
+    assert_include "##{issue.id}", email.text_part.body.to_s
+    assert_include issue.subject, email.text_part.body.to_s
+  end
+
+  def test_fallback_with_journal
+    issue = Issue.find(2)
+    s = CustomField.find_by_name('helpdesk-first-reply')
+    CustomValue.where(
+      "customized_id = ? AND custom_field_id = ?", issue.project.id, s.id).
+      destroy_all
+
+    email = HelpdeskMailer.
+        email_to_supportclient(issue, {:recipient => "owner@example.com",
+                                       :journal   => Journal.find(1)}).
+        deliver
+    assert !ActionMailer::Base.deliveries.empty?
+    assert_include "##{issue.id}", email.text_part.body.to_s
+  end
+
   def test_fallback_message_id
     issue = Issue.find(2)
     s = CustomField.find_by_name('helpdesk-first-reply')

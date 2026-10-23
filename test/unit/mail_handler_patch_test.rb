@@ -116,6 +116,44 @@ class MailHandlerPatchTest < ActiveSupport::TestCase
     assert User.find(2).login, issue.author.login
   end
 
+  # projects created before a custom field was enabled have no value row
+  def test_helpdesk_dispatch_without_project_custom_values
+    cc_field = CustomField.find_by_name('cc-handling')
+    CustomValue.where(customized_type: 'Project', custom_field_id: cc_field.id).delete_all
+    HelpdeskMailer.any_instance.expects(:email_to_supportclient).once
+    issue = submit_email('ticket_by_unknown_user_with_cc.eml',
+                         :issue => {:project => 'helpdesk_project_4'},
+                         :unknown_user => 'accept',
+                         :no_permission_check => 1)
+    assert_issue_created issue
+  end
+
+  # issues without an owner-email value row (e.g. tracker without the field)
+  def test_helpdesk_dispatch_without_issue_owner_email_value
+    owner_field = CustomField.find_by_name('owner-email')
+    owner_field.trackers.clear
+    HelpdeskMailer.any_instance.expects(:email_to_supportclient).once
+    issue = submit_email('ticket_by_unknown_user.eml',
+                         :issue => {:project => 'helpdesk_project_1'},
+                         :unknown_user => 'accept',
+                         :no_permission_check => 1)
+    assert_issue_created issue
+  end
+
+  # the supportclient gets the redmine notification view instead
+  def test_helpdesk_dispatch_without_first_reply
+    reply_field = CustomField.find_by_name('helpdesk-first-reply')
+    CustomValue.where(customized_type: 'Project', custom_field_id: reply_field.id).delete_all
+    issue = submit_email('ticket_by_unknown_user.eml',
+                         :issue => {:project => 'helpdesk_project_1'},
+                         :unknown_user => 'accept',
+                         :no_permission_check => 1)
+    assert_issue_created issue
+    mail = ActionMailer::Base.deliveries.detect {|m| m.to == ['john.doe@somenet.foo']}
+    assert_not_nil mail
+    assert_include issue.subject, mail.text_part.body.to_s
+  end
+
   # TODO: Attachments
 
   def submit_email(filename, options={})

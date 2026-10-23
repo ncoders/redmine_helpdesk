@@ -137,6 +137,16 @@ class SubjectPrefixTest < ActiveSupport::TestCase
                                            'In-Reply-To' => '<redmine.issue-1.20060719210421@acme.example>')
   end
 
+  def test_reply_with_own_message_id_of_journal
+    assert_reply_to_issue 1, receive_email('Re: Printer broken',
+                                           'In-Reply-To' => '<redmine.journal-1.20060719210421@acme.example>')
+  end
+
+  def test_reply_with_own_message_id_of_unknown_journal
+    assert_nil receive_email('Re: Printer broken',
+                             'In-Reply-To' => '<redmine.journal-9999.20060719210421@acme.example>')
+  end
+
   def test_reply_with_own_message_id_of_supportclient_mail
     assert_reply_to_issue 1, receive_email('Re: Printer broken',
                                            'In-Reply-To' => '<redmine.issue-1.20060719210421.0123456789abcdef@ACME.example>')
