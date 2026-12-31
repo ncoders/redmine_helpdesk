@@ -103,13 +103,17 @@ module RedmineHelpdesk
           # regular email sending to known users is done
           # on the first issue.save. So we need to send
           # the notification email to the supportclient
-          # on our own.
-          HelpdeskMailer.email_to_supportclient(
-            issue, {
-              recipient:   sender_email,
-              carbon_copy: carbon_copy
-            }
-          ).deliver
+          # on our own, but only if the project has a
+          # first reply text. Otherwise every sender,
+          # e.g. spam, would get an automatic answer.
+          if first_reply?(issue.project)
+            HelpdeskMailer.email_to_supportclient(
+              issue, {
+                recipient:   sender_email,
+                carbon_copy: carbon_copy
+              }
+            ).deliver
+          end
         end
         after_dispatch_to_default_hook issue
         return issue
@@ -173,6 +177,11 @@ module RedmineHelpdesk
           customized_id:   issue.id,
           custom_field_id: custom_field.id
         )
+      end
+
+      def first_reply?(project)
+        custom_field = CustomField.find_by_name('helpdesk-first-reply')
+        custom_field.present? && project.custom_value_for(custom_field).try(:value).present?
       end
 
       def email_details

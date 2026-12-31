@@ -140,7 +140,7 @@ class MailHandlerPatchTest < ActiveSupport::TestCase
     assert_issue_created issue
   end
 
-  # the supportclient gets the redmine notification view instead
+  # no automatic answer to the sender without a first reply text
   def test_helpdesk_dispatch_without_first_reply
     reply_field = CustomField.find_by_name('helpdesk-first-reply')
     CustomValue.where(customized_type: 'Project', custom_field_id: reply_field.id).delete_all
@@ -149,9 +149,9 @@ class MailHandlerPatchTest < ActiveSupport::TestCase
                          :unknown_user => 'accept',
                          :no_permission_check => 1)
     assert_issue_created issue
-    mail = ActionMailer::Base.deliveries.detect {|m| m.to == ['john.doe@somenet.foo']}
-    assert_not_nil mail
-    assert_include issue.subject, mail.text_part.body.to_s
+    owner_field = CustomField.find_by_name('owner-email')
+    assert_equal 'john.doe@somenet.foo', issue.custom_field_value(owner_field)
+    assert_nil ActionMailer::Base.deliveries.detect {|m| m.to == ['john.doe@somenet.foo']}
   end
 
   # TODO: Attachments

@@ -9,8 +9,7 @@ You want to support the development of this plugin? [We provide Redmine hosting 
 ## Features
 
 * No need to create any user accounts for anonymous user
-* Support for sending an email notification to the (anonymous user) supportclient on ticket creation
-* A standard first reply message can be send to the supportclient on ticket creation (optional, per project)
+* A standard first reply message can be send to the supportclient on ticket creation (optional, per project). Without a first reply text no email is sent to the sender of a new ticket.
 * The email-footer for the email notification to the supportclient can be adjusted (optional, per project)
 * The email-footer can be customized by using the following placeholders: 
   - Issue parameters
@@ -71,7 +70,7 @@ Further information about plugin installation can be found at: https://www.redmi
 To use the helpdesk functionality you need to
 
 * add the custom field 'owner-email' to a project in the project configuration
-* add a standard first reply message into the custom_field 'helpdesk-first-reply' in the project configuration (optional)
+* add a standard first reply message into the custom_field 'helpdesk-first-reply' in the project configuration (optional, leave it empty to send no automatic answer on ticket creation)
 * add an email-footer into the custom_field 'helpdesk-email-footer' in the project configuration
 * add a sender email address into the custom_field 'helpdesk-sender-email' in the project configuration (optional)
 * make sure 'Issue added' and 'Issue updated' in the general redmine settings for email notifications are checked
